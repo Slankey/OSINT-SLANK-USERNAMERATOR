@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OSINT Report - {{ username }}</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: #0a0a0a;
+            color: #c0c0c0;
+            font-family: 'Courier New', Courier, monospace;
+            padding: 30px;
+            line-height: 1.6;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header {
+            border: 1px solid #333;
+            padding: 20px;
+            margin-bottom: 25px;
+            text-align: center;
+        }
+        .header pre {
+            color: #00ff88;
+            font-size: 11px;
+            line-height: 1.2;
+            margin-bottom: 10px;
+        }
+        .header h1 {
+            color: #00ff88;
+            font-size: 16px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+        .meta {
+            color: #666;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+        .section {
+            border: 1px solid #222;
+            margin-bottom: 20px;
+            padding: 15px 20px;
+        }
+        .section-title {
+            color: #00ff88;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 1px solid #222;
+            padding-bottom: 8px;
+            margin-bottom: 12px;
+        }
+        .hit {
+            padding: 8px 0;
+            border-bottom: 1px dotted #1a1a1a;
+        }
+        .hit:last-child { border-bottom: none; }
+        .hit-platform {
+            color: #ff6600;
+            font-weight: bold;
+        }
+        .hit-url a {
+            color: #4488ff;
+            text-decoration: none;
+        }
+        .hit-url a:hover { text-decoration: underline; }
+        .hit-status {
+            display: inline-block;
+            padding: 1px 8px;
+            font-size: 11px;
+            border-radius: 3px;
+        }
+        .status-found { color: #00ff88; border: 1px solid #00ff88; }
+        .status-breach { color: #ff4444; border: 1px solid #ff4444; }
+        .status-notfound { color: #555; border: 1px solid #333; }
+        .breach-list {
+            margin: 5px 0 5px 20px;
+            font-size: 12px;
+            color: #ff8888;
+        }
+        .breach-list li { margin-bottom: 3px; }
+        .github-info {
+            font-size: 12px;
+            color: #888;
+            margin-left: 20px;
+        }
+        .github-info span { color: #aaa; }
+        .divider {
+            text-align: center;
+            color: #333;
+            margin: 5px 0;
+            letter-spacing: 4px;
+            font-size: 10px;
+        }
+        .footer {
+            text-align: center;
+            color: #333;
+            font-size: 11px;
+            margin-top: 30px;
+            padding-top: 15px;
+            border-top: 1px solid #1a1a1a;
+        }
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .summary-table td {
+            padding: 4px 10px;
+            border-bottom: 1px dotted #1a1a1a;
+        }
+        .summary-table td:first-child {
+            color: #666;
+            width: 180px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <pre>
+  ___  ____ ___ _   _ _____
+ / _ \/ ___|_ _| \ | |_   _|
+| | | \___ \| ||  \| | | |
+| |_| |___) | || |\  | | |
+ \___/|____/___|_| \_| |_|
+        </pre>
+        <h1>Footprint Analysis Report</h1>
+        <div class="meta">Target Username: {{ username }} | Generated: {{ timestamp }}</div>
+    </div>
+
+    <!-- Summary -->
+    <div class="section">
+        <div class="section-title">// Summary</div>
+        <table class="summary-table">
+            <tr><td>Username</td><td>{{ username }}</td></tr>
+            <tr><td>Platforms Checked</td><td>{{ total_checked }}</td></tr>
+            <tr><td>Positive Hits</td><td>{{ hits | length }}</td></tr>
+            <tr><td>Breaches Found</td><td>{{ breach_count }}</td></tr>
+        </table>
+    </div>
+
+    <!-- Positive Hits -->
+    {% if hits %}
+    <div class="section">
+        <div class="section-title">// Positive Hits</div>
+        {% for hit in hits %}
+        <div class="hit">
+            <span class="hit-platform">[ {{ hit.platform }} ]</span>
+            <span class="hit-status {% if hit.type == 'breach' %}status-breach{% else %}status-found{% endif %}">
+                {{ hit.status }}
+            </span>
+            {% if hit.url %}
+            <div class="hit-url"> -> <a href="{{ hit.url }}" target="_blank">{{ hit.url }}</a></div>
+            {% endif %}
+            {% if hit.breaches %}
+            <ul class="breach-list">
+                {% for b in hit.breaches %}
+                <li>{{ b }}</li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+            {% if hit.details %}
+            <div class="github-info">
+                {% for key, val in hit.details.items() %}
+                <div>{{ key }}: <span>{{ val }}</span></div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Not Found -->
+    {% if misses %}
+    <div class="section">
+        <div class="section-title">// No Results</div>
+        {% for miss in misses %}
+        <div class="hit">
+            <span class="hit-platform">[ {{ miss.platform }} ]</span>
+            <span class="hit-status status-notfound">NOT FOUND</span>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="footer">
+        OSINT Footprint Analyzer | For Authorized Use Only
+    </div>
+
+</div>
+</body>
+</html>
